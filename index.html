@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Smart Reader Pro">
+    
+    <title> SMART READER PRO - Hindi Voice Reader</title>
+    
+    <!-- Beautiful Icons -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='url(%23grad)'/><defs><linearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' style='stop-color:%23667eea'/><stop offset='100%25' style='stop-color:%23764ba2'/></linearGradient></defs><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial'></text><text x='50' y='88' font-size='14' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>READER</text></svg>">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, 'Segoe UI', 'Inter', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 16px;
+            transition: all 0.3s ease;
+        }
+
+        /* DARK MODE - Complete */
+        body.dark {
+            background: #0a0a0a !important;
+        }
+
+        body.dark .reader-card {
+            background: #1a1a2e;
+            color: #e2e8f0;
+        }
+
+        body.dark .header {
+            background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+        }
+
+        body.dark .control-btn {
+            background: #2d2d44;
+            color: #e2e8f0;
+            border-color: #3d3d5c;
+        }
+
+        body.dark .control-btn:hover {
+            background: #3b82f6;
+            color: white;
+        }
+
+        body.dark .sentence {
+            background: #252540;
+            border-left-color: #3b82f6;
+            color: #e2e8f0;
+        }
+
+        body.dark .sentence:hover {
+            background: #2d2d50;
+        }
+
+        body.dark .sentence.active {
+            background: #f59e0b !important;
+            color: #0f172a !important;
+        }
+
+        body.dark .timer-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 1px solid #f59e0b;
+        }
+
+        body.dark .timer-box {
+            background: rgba(255,255,255,0.08);
+        }
+
+        body.dark .timer-label {
+            color: #fde68a;
+        }
+
+        body.dark .timer-value {
+            color: #fbbf24;
+        }
+
+        body.dark .debug-info {
+            background: rgba(255,255,255,0.05);
+            color: #94a3b8;
+        }
+
+        body.dark .progress-bar {
+            background: #334155;
+        }
+
+        body.dark .progress-fill {
+            background: #f59e0b;
+        }
+
+        body.dark .controls-grid {
+            background: #0f0f1a;
+        }
+
+        body.dark .sliders-group {
+            background: #0f0f1a;
+        }
+
+        body.dark .input-area {
+            background: #1a1a2e;
+            color: #e2e8f0;
+            border-color: #3d3d5c;
+        }
+
+        body.dark .input-area:focus {
+            border-color: #3b82f6;
+        }
+
+        body.dark .reading-area {
+            background: #0f0f1a;
+        }
+
+        body.dark .status-bar {
+            background: #1a1a2e;
+            color: #e2e8f0;
+            border: 1px solid #3d3d5c;
+        }
+
+        body.dark .install-hint {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+        .reader-card {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 24px;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-top: 6px;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+
+        .input-section {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .input-area {
+            width: 100%;
+            padding: 16px;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            background: #f8fafc;
+            resize: vertical;
+            outline: none;
+            line-height: 1.5;
+            transition: all 0.3s ease;
+        }
+
+        .clear-input-btn {
+            position: absolute;
+            right: 12px;
+            top: 12px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .clear-input-btn:hover {
+            background: #dc2626;
+            transform: scale(1.02);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, auto));
+            gap: 10px;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: #f1f5f9;
+            border-radius: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn {
+            padding: 10px 12px;
+            border: none;
+            background: white;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .control-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .sliders-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .slider-item {
+            flex: 1;
+            min-width: 130px;
+        }
+
+        .slider-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #cbd5e1;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        body.dark input[type="range"] {
+            background: #334155;
+        }
+
+        body.dark input[type="range"]::-webkit-slider-thumb {
+            background: #f59e0b;
+        }
+
+        .timer-card {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .timer-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .timer-box {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .timer-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #78350f;
+        }
+
+        .timer-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #92400e;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #fed7aa;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #f59e0b;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .debug-info {
+            background: rgba(0,0,0,0.08);
+            padding: 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            text-align: center;
+            word-break: break-word;
+            transition: all 0.3s ease;
+        }
+
+        .reading-area {
+            background: #fefce8;
+            border-radius: 20px;
+            padding: 16px;
+            max-height: 450px;
+            overflow-y: auto;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .sentence-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sentence {
+            padding: 14px 16px;
+            background: white;
+            border-radius: 16px;
+            font-size: 16px;
+            line-height: 1.5;
+            border-left: 4px solid #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: normal;
+        }
+
+        .sentence.active {
+            background: #fef08a !important;
+            border-left: 4px solid #f59e0b !important;
+            font-weight: 500;
+        }
+
+        .status-bar {
+            margin-top: 16px;
+            padding: 12px;
+            background: #e0e7ff;
+            border-radius: 16px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .install-hint {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            background: #667eea;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 40px;
+            font-size: 11px;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        body.dark .install-hint {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            .main-content {
+                padding: 14px;
+            }
+            .timer-value {
+                font-size: 1.1rem;
+            }
+            .control-btn {
+                padding: 8px 10px;
+                font-size: 0.75rem;
+            }
+            .sentence {
+                font-size: 14px;
+                padding: 12px 14px;
+            }
+            .header h1 {
+                font-size: 1.3rem;
+            }
+            .timer-grid {
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="reader-card">
+        <div class="header">
+            <h1>
+                 SMART READER PRO
+                <span style="font-size: 12px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px;"> </span>
+            </h1>
+            <p>          |   </p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <textarea id="textInput" class="input-area" rows="4" placeholder="    ..."></textarea>
+                <button class="clear-input-btn" id="clearTextBtn"> CLEAR</button>
+            </div>
+
+            <div class="timer-card">
+                <div class="timer-grid">
+                    <div class="timer-box">
+                        <div class="timer-label">  </div>
+                        <div class="timer-value" id="remainingTime">0:00</div>
+                    </div>
+                    <div class="timer-box">
+                        <div class="timer-label"> </div>
+                        <div class="timer-value" id="progressPercent">0%</div>
+                    </div>
+                    <div class="timer-box">
+                        <div class="timer-label"> </div>
+                        <div class="timer-value" id="speedDisplay">1.0x</div>
+                    </div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="debug-info" id="debugInfo">
+                      : 0 |  : 0:00
+                </div>
+                <div id="sentencesCount" style="text-align: center; font-size: 11px; margin-top: 6px;">0/0 </div>
+            </div>
+
+            <div class="controls-grid">
+                <button class="control-btn btn-primary" id="playBtn"> PLAY</button>
+                <button class="control-btn" id="pauseBtn"> PAUSE</button>
+                <button class="control-btn" id="resumeBtn"> RESUME</button>
+                <button class="control-btn btn-danger" id="stopBtn"> STOP</button>
+                <button class="control-btn" id="loadBtn"> LOAD</button>
+                <button class="control-btn" id="darkModeBtn"> DARK</button>
+                <button class="control-btn" id="fullscreenBtn"> FULL</button>
+            </div>
+
+            <div class="sliders-group">
+                <div class="slider-item">
+                    <label> VOLUME</label>
+                    <input type="range" id="volumeSlider" min="0" max="1.5" step="0.01" value="1">
+                    <span id="volumeValue" style="font-size: 12px;">100%</span>
+                </div>
+                <div class="slider-item">
+                    <label> FONT SIZE</label>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="control-btn" id="fontMinus" style="padding: 4px 12px;">A-</button>
+                        <button class="control-btn" id="fontPlus" style="padding: 4px 12px;">A+</button>
+                    </div>
+                </div>
+                <div class="slider-item">
+                    <label> READING SPEED</label>
+                    <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.05" value="1">
+                    <span id="speedValue" style="font-size: 12px;">1.0x</span>
+                </div>
+            </div>
+
+            <div class="reading-area" id="readingArea">
+                <div id="sentenceList" class="sentence-container">
+                    <div class="sentence">     PLAY </div>
+                </div>
+            </div>
+
+            <div class="status-bar" id="statusBar">
+                  |    
+            </div>
+        </div>
+    </div>
+    
+    <div class="install-hint">
+           Add to Home Screen
+    </div>
+
+    <script>
+        // DOM Elements
+        const textInput = document.getElementById('textInput');
+        const loadBtn = document.getElementById('loadBtn');
+        const clearTextBtn = document.getElementById('clearTextBtn');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const darkModeBtn = document.getElementById('darkModeBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const fontPlus = document.getElementById('fontPlus');
+        const fontMinus = document.getElementById('fontMinus');
+        const sentenceListDiv = document.getElementById('sentenceList');
+        const statusBar = document.getElementById('statusBar');
+        
+        const remainingTimeEl = document.getElementById('remainingTime');
+        const progressPercentEl = document.getElementById('progressPercent');
+        const progressFill = document.getElementById('progressFill');
+        const sentencesCountEl = document.getElementById('sentencesCount');
+        const speedDisplay = document.getElementById('speedDisplay');
+        const debugInfo = document.getElementById('debugInfo');
+
+        let sentences = [];
+        let currentIndex = 0;
+        let isReading = false;
+        let isPaused = false;
+        let stopRequested = false;
+        let currentUtterance = null;
+        let selectedVoice = null;
+        let volume = 1.0;
+        let speed = 1.0;
+        let currentFontSize = 16;
+        
+        let totalDuration = 0;
+        let remainingSeconds = 0;
+        let totalChars = 0;
+        let timerInterval = null;
+        let sentenceStartTime = 0;
+
+        function calculateReadingTime() {
+            if (!sentences.length) {
+                totalDuration = 0;
+                remainingSeconds = 0;
+                updateDisplay();
+                return;
+            }
+            
+            totalChars = sentences.join(' ').length;
+            const charsPerSecond = 5.5 * speed;
+            totalDuration = Math.ceil(totalChars / charsPerSecond);
+            remainingSeconds = totalDuration;
+            
+            updateDisplay();
+            debugInfo.innerHTML = `  : ${totalChars} |  : ${formatTime(totalDuration)} | : ${speed}x`;
+        }
+        
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        function updateDisplay() {
+            remainingTimeEl.textContent = formatTime(remainingSeconds);
+            const percent = sentences.length ? Math.round((currentIndex / sentences.length) * 100) : 0;
+            progressPercentEl.textContent = `${percent}%`;
+            progressFill.style.width = `${percent}%`;
+            sentencesCountEl.textContent = `${currentIndex}/${sentences.length} `;
+            speedDisplay.textContent = `${speed.toFixed(2)}x`;
+        }
+        
+        function updateRemainingOnProgress() {
+            if (!sentences.length || totalDuration === 0) return;
+            
+            let charsRead = 0;
+            for (let i = 0; i < currentIndex; i++) {
+                charsRead += sentences[i].length;
+            }
+            
+            const progress = charsRead / totalChars;
+            remainingSeconds = Math.max(0, totalDuration * (1 - progress));
+            updateDisplay();
+        }
+        
+        function startTimerCountdown() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (isReading && !isPaused && !stopRequested && remainingSeconds > 0) {
+                    remainingSeconds = Math.max(0, remainingSeconds - 1);
+                    updateDisplay();
+                }
+            }, 1000);
+        }
+        
+        function stopTimerCountdown() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        async function initVoice() {
+            return new Promise((resolve) => {
+                if (typeof speechSynthesis === 'undefined') {
+                    resolve(null);
+                    return;
+                }
+                const getVoices = () => {
+                    const voices = speechSynthesis.getVoices();
+                    let hindiVoice = voices.find(v => v.lang === 'hi-IN' && (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('woman')));
+                    if (!hindiVoice) hindiVoice = voices.find(v => v.lang === 'hi-IN');
+                    if (!hindiVoice) hindiVoice = voices.find(v => v.lang.startsWith('hi'));
+                    resolve(hindiVoice);
+                };
+                if (speechSynthesis.getVoices().length) {
+                    getVoices();
+                } else {
+                    speechSynthesis.onvoiceschanged = getVoices;
+                    setTimeout(getVoices, 500);
+                }
+            });
+        }
+
+        function splitSentences(text) {
+            if (!text.trim()) return [];
+            return text.split(/(?<=[!?.:;])[\s\n]+|[\n]+/).filter(s => s.trim().length > 0).map(s => s.trim());
+        }
+
+        function renderSentences() {
+            if (!sentences.length) {
+                sentenceListDiv.innerHTML = '<div class="sentence">    LOAD TEXT </div>';
+                return;
+            }
+            sentenceListDiv.innerHTML = '';
+            sentences.forEach((sent, idx) => {
+                const sentDiv = document.createElement('div');
+                sentDiv.className = 'sentence';
+                if (idx === currentIndex && isReading && !stopRequested) {
+                    sentDiv.classList.add('active');
+                }
+                sentDiv.textContent = sent;
+                sentDiv.style.fontSize = currentFontSize + 'px';
+                sentDiv.addEventListener('click', () => playFromSentence(idx));
+                sentenceListDiv.appendChild(sentDiv);
+            });
+        }
+
+        function highlightAndScroll(index) {
+            const allSentences = document.querySelectorAll('.sentence');
+            allSentences.forEach((el, i) => {
+                if (i === index) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+            const activeElem = allSentences[index];
+            if (activeElem) activeElem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            updateRemainingOnProgress();
+        }
+
+        function clearHighlights() {
+            document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active'));
+        }
+
+        async function playFromSentence(startIndex) {
+            if (startIndex < 0 || startIndex >= sentences.length) return;
+            
+            if (isReading) {
+                if (currentUtterance) speechSynthesis.cancel();
+                isReading = false;
+                stopRequested = true;
+            }
+            
+            stopRequested = false;
+            isPaused = false;
+            isReading = true;
+            currentIndex = startIndex;
+            
+            let charsRead = 0;
+            for (let i = 0; i < currentIndex; i++) charsRead += sentences[i].length;
+            const progress = charsRead / totalChars;
+            remainingSeconds = totalDuration * (1 - progress);
+            updateDisplay();
+            
+            clearHighlights();
+            renderSentences();
+            statusBar.innerHTML = `  ${currentIndex + 1}  ...`;
+            await speakCurrent();
+        }
+
+        async function speakCurrent() {
+            if (!isReading || stopRequested || isPaused) return false;
+            if (currentIndex >= sentences.length) {
+                finishReading();
+                return false;
+            }
+
+            if (currentUtterance) speechSynthesis.cancel();
+
+            const sentence = sentences[currentIndex];
+            const utterance = new SpeechSynthesisUtterance(sentence);
+            if (selectedVoice) utterance.voice = selectedVoice;
+            utterance.lang = 'hi-IN';
+            utterance.rate = speed;
+            utterance.pitch = 1.0;
+            utterance.volume = volume;
+
+            utterance.onstart = () => {
+                if (!stopRequested && isReading && !isPaused) {
+                    highlightAndScroll(currentIndex);
+                    sentenceStartTime = Date.now();
+                    statusBar.innerHTML = `  ${currentIndex + 1}/${sentences.length} |  : ${formatTime(remainingSeconds)}`;
+                }
+            };
+
+            utterance.onend = () => {
+                if (!stopRequested && isReading && !isPaused) {
+                    const actualDuration = (Date.now() - sentenceStartTime) / 1000;
+                    const timeToSubtract = Math.max(0.5, actualDuration);
+                    remainingSeconds = Math.max(0, remainingSeconds - timeToSubtract);
+                    updateDisplay();
+                    
+                    currentIndex++;
+                    updateRemainingOnProgress();
+                    
+                    if (currentIndex < sentences.length) {
+                        speakCurrent();
+                    } else {
+                        finishReading();
+                    }
+                }
+            };
+
+            utterance.onerror = () => {
+                if (!stopRequested && isReading && !isPaused) {
+                    currentIndex++;
+                    speakCurrent();
+                }
+            };
+
+            currentUtterance = utterance;
+            speechSynthesis.speak(utterance);
+            return true;
+        }
+
+        function finishReading() {
+            isReading = false;
+            stopRequested = false;
+            isPaused = false;
+            stopTimerCountdown();
+            remainingSeconds = 0;
+            updateDisplay();
+            clearHighlights();
+            statusBar.innerHTML = '  ! ';
+            setTimeout(() => {
+                if (!isReading) statusBar.innerHTML = ' ';
+            }, 2000);
+        }
+
+        async function startReading() {
+            if (!sentences.length) {
+                statusBar.innerHTML = '    !';
+                return;
+            }
+            if (isReading) stopReading();
+            
+            stopRequested = false;
+            isPaused = false;
+            isReading = true;
+            currentIndex = 0;
+            
+            calculateReadingTime();
+            startTimerCountdown();
+            
+            clearHighlights();
+            renderSentences();
+            await speakCurrent();
+        }
+
+        function pauseReading() {
+            if (isReading && !isPaused && !stopRequested) {
+                if (speechSynthesis.speaking) {
+                    speechSynthesis.pause();
+                    isPaused = true;
+                    stopTimerCountdown();
+                    statusBar.innerHTML = `  | : ${formatTime(remainingSeconds)}`;
+                }
+            }
+        }
+
+        function resumeReading() {
+            if (isReading && isPaused && !stopRequested) {
+                if (speechSynthesis.paused) {
+                    speechSynthesis.resume();
+                    isPaused = false;
+                    startTimerCountdown();
+                    statusBar.innerHTML = ` ...`;
+                } else if (isPaused && currentIndex < sentences.length) {
+                    isPaused = false;
+                    startTimerCountdown();
+                    speakCurrent();
+                }
+            } else if (!isReading && sentences.length > 0) {
+                startReading();
+            }
+        }
+
+        function stopReading() {
+            if (speechSynthesis) speechSynthesis.cancel();
+            isReading = false;
+            stopRequested = true;
+            isPaused = false;
+            currentUtterance = null;
+            stopTimerCountdown();
+            clearHighlights();
+            renderSentences();
+            statusBar.innerHTML = '  ';
+        }
+
+        function loadText() {
+            if (isReading) stopReading();
+            const rawText = textInput.value;
+            if (!rawText.trim()) {
+                alert('    !');
+                return;
+            }
+            sentences = splitSentences(rawText);
+            if (sentences.length === 0) sentences = [rawText];
+            currentIndex = 0;
+            
+            calculateReadingTime();
+            updateDisplay();
+            
+            renderSentences();
+            statusBar.innerHTML = ` ${sentences.length}  | : ${formatTime(totalDuration)}`;
+        }
+
+        function clearText() {
+            if (isReading) stopReading();
+            textInput.value = '';
+            sentences = [];
+            currentIndex = 0;
+            totalDuration = 0;
+            remainingSeconds = 0;
+            updateDisplay();
+            renderSentences();
+            debugInfo.innerHTML = '   ';
+            statusBar.innerHTML = '   ';
+        }
+
+        function updateVolume() {
+            volume = parseFloat(volumeSlider.value);
+            volumeValue.textContent = Math.round(volume * 100) + '%';
+        }
+
+        function onSpeedChange() {
+            speed = parseFloat(speedSlider.value);
+            speedValue.textContent = speed.toFixed(2) + 'x';
+            
+            if (sentences.length) {
+                let charsRead = 0;
+                for (let i = 0; i < currentIndex; i++) charsRead += sentences[i].length;
+                const oldProgress = totalChars ? charsRead / totalChars : 0;
+                
+                calculateReadingTime();
+                remainingSeconds = totalDuration * (1 - oldProgress);
+                updateDisplay();
+                
+                statusBar.innerHTML = ` : ${speed.toFixed(2)}x`;
+            }
+        }
+
+        function changeFontSize(delta) {
+            currentFontSize += delta;
+            if (currentFontSize < 12) currentFontSize = 12;
+            if (currentFontSize > 28) currentFontSize = 28;
+            document.querySelectorAll('.sentence').forEach(el => {
+                el.style.fontSize = currentFontSize + 'px';
+            });
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark');
+            // Change button text based on mode
+            const isDark = document.body.classList.contains('dark');
+            darkModeBtn.innerHTML = isDark ? ' LIGHT' : ' DARK';
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                statusBar.innerHTML = '  ';
+            } else {
+                document.exitFullscreen();
+                statusBar.innerHTML = '  ';
+            }
+        }
+
+        // Event Listeners
+        loadBtn.addEventListener('click', loadText);
+        clearTextBtn.addEventListener('click', clearText);
+        playBtn.addEventListener('click', startReading);
+        pauseBtn.addEventListener('click', pauseReading);
+        resumeBtn.addEventListener('click', resumeReading);
+        stopBtn.addEventListener('click', stopReading);
+        darkModeBtn.addEventListener('click', toggleDarkMode);
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+        volumeSlider.addEventListener('input', updateVolume);
+        speedSlider.addEventListener('input', onSpeedChange);
+        fontPlus.addEventListener('click', () => changeFontSize(2));
+        fontMinus.addEventListener('click', () => changeFontSize(-2));
+
+        // Default text as shown in your screenshot
+        textInput.value = `Phir achanak yeh thoughts aane lagte hain:
+"Kya pata yeh lose ho jaaye."
+"Pichli baar bhi aisa hi tha — aur loss hua tha."
+"Chand main solat hin."`;
+
+        (async () => {
+            selectedVoice = await initVoice();
+            loadText();
+            updateVolume();
+            onSpeedChange();
+        })();
+    </script>
+</body>
+</html>
