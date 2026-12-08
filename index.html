@@ -12,7 +12,6 @@
     <title>📖 SMART READER PRO - Hindi Voice Reader</title>
     
     <!-- ========== BEAUTIFUL ICONS FOR ALL DEVICES ========== -->
-    <!-- Standard Favicon -->
     <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAGNSURBVHgB7ZYxTgJBFIa/WRBLo7HQgooLYGihhYUXsPAEFh7BnoILWDgB4QQWXoKSUhMLC+0oLBR2AcwCWGLC7uy8XYxLZmfjTpL/y2Z3Zt6b+eZnZoF/QRAEQfCvyQHOUClROUKVROUIVRKVI1RJVA6gB1uK+oXPEVVJVA6gBfY4BKY50Yt0A3ZXHXgcA1OcBCtdAJcV0D4wEbjJAd1TIAgAP2SAdgle6wY+p4AFgG0D3zXALsFUAqgZ3kiBfjXgwsD3uEpkE6BqAFwS9M9RF+AxAaxLoHkAmDpB/yE1QDUD2gJwneD8qCgA1wSyBkDUgNkC8InB+QkRAK4J5A2AqAFcE6DWpMEkBeCaoNY0gnEEqDVpMAkBuCaYv9UYgA0D1nWApgkOgOsE56c4AJsGLOsA2gC4TnB+mgNwwQDPBWhT4DwPZgG4YIBnAwDgZzQDLhngHQAYCABcMMD7FAB+wAZwyQB/TROAFwzwlunrxhEMgiAIgv8Ibz7S2hJqTvxHAAAAAElFTkSuQmCC">
     
     <!-- Apple Touch Icon (iOS/macOS) - 180x180 -->
@@ -563,6 +562,45 @@
         let timerInterval = null;
         let sentenceStartTime = 0;
 
+        // ---------- SANITIZATION HELPERS ----------
+        // Remove markdown symbols and other non-spoken characters.
+        function sanitizeForSpeech(text) {
+            if (!text) return '';
+            // Remove markdown headers (#), emphasis (*), horizontal rules (---, ___, ***),
+            // links [text](url), inline code (`), blockquotes (>), and other noise.
+            let cleaned = text
+                .replace(/#{1,6}\s?/g, '')          // # headings
+                .replace(/\*{1,3}/g, '')             // * ** ***
+                .replace(/_{1,3}/g, '')              // _ __ ___
+                .replace(/-{3,}/g, '')               // --- horizontal rule
+                .replace(/`{1,3}/g, '')              // ` code
+                .replace(/>\s?/g, '')                // > blockquote
+                .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // [text](url) -> text
+                .replace(/https?:\/\/\S+/g, '')      // bare URLs
+                .replace(/[#*`~>]/g, '')             // leftover symbols
+                .replace(/\s+/g, ' ')                // collapse whitespace
+                .trim();
+            return cleaned;
+        }
+
+        // Check if a sentence is "noise" (URLs, markdown links, image embeds, etc.)
+        function isNoiseSentence(text) {
+            if (!text) return true;
+            const t = text.trim();
+            if (t.length < 2) return true;
+            // Contains markdown link or image syntax
+            if (/\[.*?\]\(.*?\)/.test(t)) return true;
+            // Contains a URL (http, https, www, or image extension)
+            if (/(https?:\/\/|www\.|\.(png|jpg|jpeg|gif|svg|webp)\b)/i.test(t)) return true;
+            // Contains only markdown symbols / punctuation
+            if (/^[\s#*_\-—–=`~>|]+$/.test(t)) return true;
+            // Looks like a bare image link or reference
+            if (/^!?\[.*?\]/.test(t)) return true;
+            // Contains long unbroken token that looks like a URL/path
+            if (/\S{40,}/.test(t)) return true;
+            return false;
+        }
+
         function calculateReadingTime() {
             if (!sentences.length) {
                 totalDuration = 0;
@@ -647,9 +685,27 @@
             });
         }
 
+        // Split text into sentences, then sanitize and filter out noise.
         function splitSentences(text) {
             if (!text.trim()) return [];
-            return text.split(/(?<=[।!?.:;])[\s\n]+|[\n]+/).filter(s => s.trim().length > 0).map(s => s.trim());
+            // First split by punctuation / newlines
+            const rawParts = text.split(/(?<=[।!?.:;])[\s\n]+|[\n]+/).filter(s => s.trim().length > 0);
+            const result = [];
+            for (let part of rawParts) {
+                // Skip obvious noise (URLs, markdown links, image tags)
+                if (isNoiseSentence(part)) continue;
+                // Clean markdown symbols
+                const cleaned = sanitizeForSpeech(part);
+                if (cleaned.length > 0 && !isNoiseSentence(cleaned)) {
+                    result.push(cleaned);
+                }
+            }
+            // If everything was filtered out, fall back to sanitized whole text
+            if (result.length === 0) {
+                const fallback = sanitizeForSpeech(text);
+                if (fallback.length > 0) return [fallback];
+            }
+            return result;
         }
 
         function renderSentences() {
@@ -722,6 +778,12 @@
             if (currentUtterance) speechSynthesis.cancel();
 
             const sentence = sentences[currentIndex];
+            // Final safety: skip if somehow still noise
+            if (isNoiseSentence(sentence)) {
+                currentIndex++;
+                return speakCurrent();
+            }
+
             const utterance = new SpeechSynthesisUtterance(sentence);
             if (selectedVoice) utterance.voice = selectedVoice;
             utterance.lang = 'hi-IN';
@@ -849,7 +911,7 @@
                 return;
             }
             sentences = splitSentences(rawText);
-            if (sentences.length === 0) sentences = [rawText];
+            if (sentences.length === 0) sentences = [sanitizeForSpeech(rawText) || rawText];
             currentIndex = 0;
             
             calculateReadingTime();
@@ -931,10 +993,13 @@
         fontPlus.addEventListener('click', () => changeFontSize(2));
         fontMinus.addEventListener('click', () => changeFontSize(-2));
 
-        textInput.value = `Phir achanak yeh thoughts aane lagte hain:
+        // Default example text (with markdown noise)
+        textInput.value = `# Phir achanak yeh thoughts aane lagte hain:
 "Kya pata yeh lose ho jaaye."
-"Pichli baar bhi aisa hi tha — aur loss hua tha."
-"Chand main solat hin."`;
+**Pichli baar bhi aisa hi tha** — aur loss hua tha.
+"Chand main solat hin."
+---
+Tko su bili i zašto ih i danas obožavamo?](https://images.openai.com/static-rsc-4/31HCVGrBPX3WsRalpb78gEAt5AdVXAR9ZLkBR01GoJQSI4Ea6J3tbCX0L4brharlfdTv5mtCkNRRnhKTPgF3tkROfpLS7dThgbB9jHeaAWVvvMv09QfOOTbLktoupf3QkUrz2PsmB4naHum-pcULn4QQdvBHc11t2WPVxgl7gIc6-EVJQ6T1aaMwu2WmJ4w4?purpose=fullsize)`;
 
         (async () => {
             selectedVoice = await initVoice();
